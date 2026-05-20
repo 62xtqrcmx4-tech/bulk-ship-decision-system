@@ -168,6 +168,28 @@ st.markdown(
         color: white;
     }
 
+    .brand-box {
+        text-align: center;
+        padding: 18px 8px 20px 8px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid rgba(255,255,255,0.28);
+    }
+
+    .brand-main {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        color: #ffffff;
+        line-height: 1.2;
+    }
+
+    .brand-sub {
+        font-size: 12px;
+        color: rgba(255,255,255,0.80);
+        margin-top: 6px;
+        letter-spacing: 0.5px;
+    }
+
     .sidebar-title {
         font-size: 20px;
         font-weight: 800;
@@ -263,9 +285,6 @@ risk_data = pd.DataFrame({
     ]
 })
 
-# =====================================================
-# 相关参数一览：外部参数与内部参数
-# =====================================================
 external_params = pd.DataFrame({
     "数据类别": [
         "船舶资产市场数据", "船舶资产市场数据", "船舶资产市场数据", "船舶资产市场数据", "船舶资产市场数据",
@@ -395,6 +414,17 @@ def top_header():
     )
 
 
+def sidebar_brand():
+    st.sidebar.markdown(
+        """
+        <div class="brand-box">
+            <div class="brand-main">DMU & BAOWU</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
 def metric_card(label, value, note):
     st.markdown(
         f"""
@@ -440,9 +470,6 @@ def style_param_table(df):
         return df.style.applymap(color_status, subset=["属性"])
 
 
-# =====================================================
-# 决策报告字段生成与逻辑链生成
-# =====================================================
 def get_param_value(df, name_col, name, value_col="虚拟值"):
     rows = df[df[name_col] == name]
     if len(rows) == 0:
@@ -463,14 +490,11 @@ def build_report_fields():
     internal_good_count = internal_params["属性"].eq("利好").sum()
     internal_risk_count = internal_params["属性"].eq("风险").sum()
 
-    total_good_count = external_good_count + internal_good_count
-    total_risk_count = external_risk_count + internal_risk_count
-
     old_ship_count = int(age_data.loc[age_data["船龄区间"] == "15年以上", "数量"].iloc[0])
     main_ship_type = fleet_data.loc[fleet_data["数量"].idxmax(), "吨级"]
     main_ship_count = int(fleet_data["数量"].max())
 
-    fields = {
+    return {
         "report_name": "散货船资产配置智能辅助决策报告",
         "strategy_name": "建议配置策略",
         "planning_year": year,
@@ -491,7 +515,6 @@ def build_report_fields():
         "annual_demand": get_param_value(internal_params, "数据内容", "年度运输计划"),
         "route_demand": get_param_value(internal_params, "数据内容", "航线需求"),
         "cargo_stability": get_param_value(internal_params, "数据内容", "货源稳定性"),
-        "own_capacity_requirement": get_param_value(internal_params, "数据内容", "运力保障要求"),
         "annual_budget": get_param_value(internal_params, "数据内容", "投资预算"),
         "capital_cost": get_param_value(internal_params, "数据内容", "资金成本"),
         "operation_cost": get_param_value(internal_params, "数据内容", "运营成本"),
@@ -508,9 +531,7 @@ def build_report_fields():
         "bdi": get_param_value(external_params, "具体数据内容", "干散货市场指数"),
         "iron_ore_freight": get_param_value(external_params, "具体数据内容", "铁矿石相关航线运价"),
         "charter_market": get_param_value(external_params, "具体数据内容", "期租与租船市场"),
-        "fleet_utilization": get_param_value(external_params, "具体数据内容", "市场运力利用情况"),
         "iron_ore_trade": get_param_value(external_params, "具体数据内容", "铁矿石贸易数据"),
-        "steel_industry": get_param_value(external_params, "具体数据内容", "钢铁产业数据"),
         "port_throughput": get_param_value(external_params, "具体数据内容", "港口吞吐数据"),
         "bulk_trade": get_param_value(external_params, "具体数据内容", "全球干散货贸易"),
         "fuel_price": get_param_value(external_params, "具体数据内容", "燃油价格"),
@@ -518,7 +539,6 @@ def build_report_fields():
         "exchange_rate": get_param_value(external_params, "具体数据内容", "汇率与利率"),
         "environment_policy": get_param_value(external_params, "具体数据内容", "环保政策"),
         "energy_rule": get_param_value(external_params, "具体数据内容", "船舶能效规则"),
-        "port_policy": get_param_value(external_params, "具体数据内容", "港口政策"),
         "geo_risk": get_param_value(external_params, "具体数据内容", "地缘政治风险"),
         "channel_risk": get_param_value(external_params, "具体数据内容", "航运通道风险"),
         "extreme_event": get_param_value(external_params, "具体数据内容", "极端事件"),
@@ -529,16 +549,14 @@ def build_report_fields():
         "external_risk_count": int(external_risk_count),
         "internal_good_count": int(internal_good_count),
         "internal_risk_count": int(internal_risk_count),
-        "total_good_count": int(total_good_count),
-        "total_risk_count": int(total_risk_count),
+        "total_good_count": int(external_good_count + internal_good_count),
+        "total_risk_count": int(external_risk_count + internal_risk_count),
 
         "maintenance_reduction": "18%",
         "profit_increase": "40%",
         "capacity_guarantee": "97.4%",
         "payback_period": "14年",
     }
-
-    return fields
 
 
 def build_logic_chains(fields):
@@ -559,20 +577,19 @@ def build_logic_chains(fields):
             "effect": "降低维修成本和停航风险，改善船队年龄结构，并释放低效资产占用。"
         })
 
-    if "824" in fields["annual_demand"] or "72" in fields["cargo_stability"]:
-        chains.append({
-            "title": "运输需求稳定支撑主力自有运力补充",
-            "params": [
-                f"年度运输计划：{fields['annual_demand']}",
-                f"航线需求：{fields['route_demand']}",
-                f"货源稳定性：{fields['cargo_stability']}",
-                f"铁矿石贸易数据：{fields['iron_ore_trade']}",
-                f"港口吞吐数据：{fields['port_throughput']}"
-            ],
-            "judgement": "企业铁矿石运输需求和核心航线较为稳定，长期依赖外部租船会受到租金波动和船源可得性影响。",
-            "action": fields["newbuild_action"],
-            "effect": "提升自有主力运力保障能力，增强长期运输任务的可控性。"
-        })
+    chains.append({
+        "title": "运输需求稳定支撑主力自有运力补充",
+        "params": [
+            f"年度运输计划：{fields['annual_demand']}",
+            f"航线需求：{fields['route_demand']}",
+            f"货源稳定性：{fields['cargo_stability']}",
+            f"铁矿石贸易数据：{fields['iron_ore_trade']}",
+            f"港口吞吐数据：{fields['port_throughput']}"
+        ],
+        "judgement": "企业铁矿石运输需求和核心航线较为稳定，长期依赖外部租船会受到租金波动和船源可得性影响。",
+        "action": fields["newbuild_action"],
+        "effect": "提升自有主力运力保障能力，增强长期运输任务的可控性。"
+    })
 
     chains.append({
         "title": "新造船交付周期较长，二手船用于快速补充适配运力",
@@ -587,46 +604,42 @@ def build_logic_chains(fields):
         "effect": "缩短运力补充周期，提高船队结构灵活性。"
     })
 
-    if fields["total_risk_count"] >= 10:
-        chains.append({
-            "title": "外部风险较多，需要通过长租船保持运力弹性",
-            "params": [
-                f"期租与租船市场：{fields['charter_market']}",
-                f"外部船源：{fields['external_ship_source']}",
-                f"履约表现：{fields['external_performance']}",
-                f"地缘政治风险：{fields['geo_risk']}",
-                f"航运通道风险：{fields['channel_risk']}",
-                f"极端事件：{fields['extreme_event']}"
-            ],
-            "judgement": "外部市场存在不确定性，完全依赖自有船扩张会增加固定资产压力，而完全依赖现货租船又会暴露在租价波动中。",
-            "action": fields["charter_action"],
-            "effect": "在不显著增加固定资产规模的前提下提高运力保障能力和应急弹性。"
-        })
+    chains.append({
+        "title": "外部风险较多，需要通过长租船保持运力弹性",
+        "params": [
+            f"期租与租船市场：{fields['charter_market']}",
+            f"外部船源：{fields['external_ship_source']}",
+            f"履约表现：{fields['external_performance']}",
+            f"地缘政治风险：{fields['geo_risk']}",
+            f"航运通道风险：{fields['channel_risk']}",
+            f"极端事件：{fields['extreme_event']}"
+        ],
+        "judgement": "外部市场存在不确定性，完全依赖自有船扩张会增加固定资产压力，而完全依赖现货租船又会暴露在租价波动中。",
+        "action": fields["charter_action"],
+        "effect": "在不显著增加固定资产规模的前提下提高运力保障能力和应急弹性。"
+    })
 
-    if get_param_attr(external_params, "具体数据内容", "燃油价格") == "风险" or get_param_attr(internal_params, "数据内容", "资金成本") == "风险":
-        chains.append({
-            "title": "成本与资金约束要求控制投资节奏",
-            "params": [
-                f"燃油价格：{fields['fuel_price']}",
-                f"钢材与船板价格：{fields['steel_plate_price']}",
-                f"汇率与利率：{fields['exchange_rate']}",
-                f"年度投资预算：{fields['annual_budget']}",
-                f"资金成本：{fields['capital_cost']}"
-            ],
-            "judgement": "燃油、船板、汇率和资金成本均会影响购船成本、运营成本和投资回收期，因此不宜采用一次性大规模扩张策略。",
-            "action": "采用分阶段购置与租赁组合策略",
-            "effect": "控制资本开支压力，降低市场价格波动对配置方案的冲击。"
-        })
+    chains.append({
+        "title": "成本与资金约束要求控制投资节奏",
+        "params": [
+            f"燃油价格：{fields['fuel_price']}",
+            f"钢材与船板价格：{fields['steel_plate_price']}",
+            f"汇率与利率：{fields['exchange_rate']}",
+            f"年度投资预算：{fields['annual_budget']}",
+            f"资金成本：{fields['capital_cost']}"
+        ],
+        "judgement": "燃油、船板、汇率和资金成本均会影响购船成本、运营成本和投资回收期，因此不宜采用一次性大规模扩张策略。",
+        "action": "采用分阶段购置与租赁组合策略",
+        "effect": "控制资本开支压力，降低市场价格波动对配置方案的冲击。"
+    })
 
     return chains
 
 
 def render_logic_chains(chains):
     text = ""
-
     for i, chain in enumerate(chains, start=1):
         params_text = "\n".join([f"- {p}" for p in chain["params"]])
-
         text += f"""
 ### 逻辑链 {i}：{chain["title"]}
 
@@ -651,7 +664,7 @@ def render_logic_chains(chains):
 def build_report_markdown(fields, chains):
     logic_chain_text = render_logic_chains(chains)
 
-    report = f"""
+    return f"""
 # {fields["report_name"]}
 
 ## 一、建议配置策略
@@ -663,7 +676,7 @@ def build_report_markdown(fields, chains):
 - **建议购买**：{fields["secondhand_action"]}；
 - **建议长租**：{fields["charter_action"]}。
 
-该策略不是单一扩张方案，而是基于外部市场参数、企业内部经营参数、船队结构和运输需求约束形成的组合配置建议。其核心思路是：**退出低效老旧运力，补充主力吨级自有运力，利用二手船快速补缺，并通过长租船保持外部弹性。**
+该策略不是单一扩张方案，而是基于外部市场参数、企业内部经营参数、船队结构和运输需求约束形成的组合配置建议。
 
 ---
 
@@ -688,23 +701,11 @@ def build_report_markdown(fields, chains):
 
 ## 三、基于相关参数的综合判断
 
-### 1. 外部市场判断
-
-系统共识别外部参数 **{fields["external_param_count"]} 项**，其中利好参数 **{fields["external_good_count"]} 项**，风险参数 **{fields["external_risk_count"]} 项**。
-
-当前外部市场的主要支撑因素包括：**{fields["bdi"]}、{fields["iron_ore_freight"]}、{fields["port_throughput"]}、{fields["bulk_trade"]}**。这些因素说明干散货市场和铁矿石运输需求仍具有一定支撑，企业补充运力具有业务合理性。
+当前外部市场的主要支撑因素包括：**{fields["bdi"]}、{fields["iron_ore_freight"]}、{fields["port_throughput"]}、{fields["bulk_trade"]}**。这些因素说明干散货市场和铁矿石运输需求仍具有一定支撑。
 
 与此同时，外部市场也存在约束因素，包括：**{fields["newbuild_market"]}、{fields["shipyard_order"]}、{fields["fuel_price"]}、{fields["steel_plate_price"]}、{fields["exchange_rate"]}**。这些因素说明一次性大规模新造船可能带来较高投资成本和运营成本压力。
 
-因此，外部环境支持企业进行结构性运力补充，但不支持简单激进扩张。
-
-### 2. 内部经营判断
-
-系统共识别内部参数 **{fields["internal_param_count"]} 项**，其中利好参数 **{fields["internal_good_count"]} 项**，风险参数 **{fields["internal_risk_count"]} 项**。
-
 内部经营方面，**{fields["annual_demand"]}、{fields["route_demand"]}、{fields["cargo_stability"]}** 表明企业运输需求具有稳定基础，适合配置一定比例的自有运力。
-
-但同时，**{fields["fleet_technical_status"]}、{fields["operation_cost"]}、{fields["capital_cost"]}** 表明船队存在老旧船管理、运营成本和资金成本压力。因此，配置方案需要兼顾运力保障和成本控制。
 
 ---
 
@@ -713,8 +714,6 @@ def build_report_markdown(fields, chains):
 {logic_chain_text}
 
 ## 五、预期效果
-
-按照当前模拟测算，建议配置策略预计可实现以下效果：
 
 | 指标 | 结果 | 解释 |
 |---|---:|---|
@@ -725,39 +724,19 @@ def build_report_markdown(fields, chains):
 
 ---
 
-## 六、风险提示
-
-尽管建议配置策略具有较好的综合效果，但仍需关注以下风险：
-
-1. **新造船价格风险**：{fields["newbuild_market"]}，若一次性下单规模过大，可能增加购置成本和回收周期；
-2. **燃油与运营成本风险**：{fields["fuel_price"]}，可能削弱利润改善效果；
-3. **融资成本风险**：{fields["capital_cost"]}，可能拉长投资回收周期；
-4. **租船市场风险**：{fields["charter_market"]}，长租船比例不宜过高；
-5. **外部冲击风险**：{fields["geo_risk"]}、{fields["channel_risk"]}、{fields["extreme_event"]}，可能影响运输稳定性。
-
-因此，建议在执行过程中采用 **分阶段实施、滚动评估、动态调整** 的方式推进。
-
----
-
-## 七、结论
+## 六、结论
 
 综合外部市场参数、内部经营参数、船队结构、运输需求和风险因素，系统建议执行 **“{fields["strategy_name"]}”**。
 
-该策略的决策逻辑可以概括为：
-
-> **需求稳定，支持补充自有主力运力；  
-> 老旧船风险上升，推动低效资产退出；  
-> 新造船成本偏高，要求控制投资节奏；  
-> 市场存在不确定性，需要保留租船弹性。**
-
-因此，建议采用 **“老旧船退出 + 主力船型新造 + 二手船补缺 + 长租船增强弹性”** 的组合配置方式，实现船队结构优化、运力保障提升、运营成本下降和风险可控。
+建议采用 **“老旧船退出 + 主力船型新造 + 二手船补缺 + 长租船增强弹性”** 的组合配置方式，实现船队结构优化、运力保障提升、运营成本下降和风险可控。
 """
-    return report
 
 
 # =====================================================
 # 侧边栏
 # =====================================================
+sidebar_brand()
+
 st.sidebar.markdown('<div class="sidebar-title">⚓ 功能导航</div>', unsafe_allow_html=True)
 
 page = st.sidebar.radio(
@@ -773,7 +752,7 @@ ship_type = st.sidebar.selectbox("船舶类型", ["全部", "23000吨级", "3500
 budget = st.sidebar.slider("年度投资预算（亿元）", 1.0, 20.0, 8.0, 0.5)
 
 st.sidebar.markdown("---")
-st.sidebar.write("当前版本：V0.7 原型版")
+st.sidebar.write("当前版本：V0.8 原型版")
 st.sidebar.write("数据状态：模拟数据")
 st.sidebar.write("报告状态：动态模板生成")
 
@@ -801,39 +780,24 @@ if page == "首页":
     with left:
         section_title("船队结构")
         fig_pie = px.pie(fleet_data, values="数量", names="吨级", hole=0.48)
-        fig_pie.update_layout(
-            height=310,
-            margin=dict(l=5, r=5, t=20, b=5),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
-        )
+        fig_pie.update_layout(height=310, margin=dict(l=5, r=5, t=20, b=5),
+                              paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_pie, use_container_width=True)
 
         section_title("船龄结构")
         fig_age = px.bar(age_data, x="船龄区间", y="数量", text="数量")
-        fig_age.update_layout(
-            height=260,
-            margin=dict(l=5, r=5, t=20, b=5),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
-        )
+        fig_age.update_layout(height=260, margin=dict(l=5, r=5, t=20, b=5),
+                              paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_age, use_container_width=True)
 
     with middle:
         section_title("新造船 / 二手船 / 拆船价格趋势")
-        fig_line = px.line(
-            price_data,
-            x="年份",
-            y=["新造船价格指数", "二手船价格指数", "拆船价格指数"],
-            markers=True
-        )
-        fig_line.update_layout(
-            height=385,
-            margin=dict(l=5, r=5, t=20, b=5),
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            legend_title_text=""
-        )
+        fig_line = px.line(price_data, x="年份",
+                           y=["新造船价格指数", "二手船价格指数", "拆船价格指数"],
+                           markers=True)
+        fig_line.update_layout(height=385, margin=dict(l=5, r=5, t=20, b=5),
+                               paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                               legend_title_text="")
         st.plotly_chart(fig_line, use_container_width=True)
 
         section_title("建议配置策略")
@@ -861,12 +825,8 @@ if page == "首页":
         st.metric("预计回本", "14.0 年", "可接受")
 
 
-# =====================================================
-# 船队结构分析
-# =====================================================
 elif page == "船队结构分析":
     c1, c2, c3, c4 = st.columns(4)
-
     with c1:
         metric_card("船舶总数", "18 艘", "当前自有船队")
     with c2:
@@ -880,34 +840,22 @@ elif page == "船队结构分析":
     st.dataframe(fleet_data, use_container_width=True, hide_index=True)
 
     c1, c2 = st.columns(2)
-
     with c1:
         section_title("不同吨级船舶数量")
         fig = px.bar(fleet_data, x="吨级", y="数量", text="数量")
-        fig.update_layout(
-            height=420,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
-        )
+        fig.update_layout(height=420, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, use_container_width=True)
 
     with c2:
         section_title("年运力贡献结构")
         fig = px.pie(fleet_data, values="年运力贡献/万吨", names="吨级", hole=0.45)
-        fig.update_layout(
-            height=420,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
-        )
+        fig.update_layout(height=420, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, use_container_width=True)
 
     section_title("重点船舶状态识别")
     st.dataframe(ship_list, use_container_width=True, hide_index=True)
 
 
-# =====================================================
-# 价格预测
-# =====================================================
 elif page == "价格预测":
     c1, c2, c3, c4 = st.columns(4)
 
@@ -920,186 +868,37 @@ elif page == "价格预测":
     with c4:
         metric_card("长租日租金", "22000 美元/天", "外部运力成本偏高")
 
-    section_title("价格预测总览")
-
-    fig_all = px.line(
-        price_data,
-        x="年份",
-        y=["新造船价格指数", "二手船价格指数", "拆船价格指数"],
-        markers=True
-    )
-    fig_all.update_layout(
-        height=360,
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        legend_title_text=""
-    )
-    st.plotly_chart(fig_all, use_container_width=True)
-
     section_title("分类价格预测")
 
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "新造船价格",
-        "二手船价格",
-        "拆船价格",
-        "长租船价格"
-    ])
+    tab1, tab2, tab3, tab4 = st.tabs(["新造船价格", "二手船价格", "拆船价格", "长租船价格"])
 
     with tab1:
-        c1, c2 = st.columns([1.5, 1])
-
-        with c1:
-            fig_new = px.line(
-                price_data,
-                x="年份",
-                y="新造船价格指数",
-                markers=True,
-                title="新造船价格指数预测"
-            )
-            fig_new.update_layout(
-                height=430,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)"
-            )
-            st.plotly_chart(fig_new, use_container_width=True)
-
-        with c2:
-            section_title("判断说明")
-            risk_box("⚠️ 新造船价格指数当前为 1008.6，处于中高位。")
-            risk_box("⚠️ 船厂订单与产能偏紧时，新造船交付周期和购置成本可能继续上升。")
-            success_box("✅ 若企业存在中长期稳定运输需求，可采用分阶段新造方式补充主力运力。")
-
-            st.dataframe(
-                price_data[["年份", "新造船价格指数"]],
-                use_container_width=True,
-                hide_index=True
-            )
+        fig_new = px.line(price_data, x="年份", y="新造船价格指数", markers=True, title="新造船价格指数预测")
+        st.plotly_chart(fig_new, use_container_width=True)
+        risk_box("⚠️ 新造船价格指数当前处于中高位，建议分阶段新造。")
 
     with tab2:
-        c1, c2 = st.columns([1.5, 1])
-
-        with c1:
-            fig_second = px.line(
-                price_data,
-                x="年份",
-                y="二手船价格指数",
-                markers=True,
-                title="二手船价格指数预测"
-            )
-            fig_second.update_layout(
-                height=430,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)"
-            )
-            st.plotly_chart(fig_second, use_container_width=True)
-
-        with c2:
-            section_title("判断说明")
-            risk_box("⚠️ 二手船价格指数当前为 965.0，仍处于较高区间。")
-            success_box("✅ 二手船交付周期短，适合用于快速补充阶段性运力缺口。")
-            risk_box("⚠️ 购买二手船时需要重点关注船龄、能效、维修状态和剩余使用寿命。")
-
-            st.dataframe(
-                price_data[["年份", "二手船价格指数"]],
-                use_container_width=True,
-                hide_index=True
-            )
+        fig_second = px.line(price_data, x="年份", y="二手船价格指数", markers=True, title="二手船价格指数预测")
+        st.plotly_chart(fig_second, use_container_width=True)
+        risk_box("⚠️ 二手船价格仍处于较高区间，需关注船龄、能效与维修状态。")
 
     with tab3:
-        c1, c2 = st.columns([1.5, 1])
-
-        with c1:
-            fig_scrap = px.line(
-                price_data,
-                x="年份",
-                y="拆船价格指数",
-                markers=True,
-                title="拆船价格指数预测"
-            )
-            fig_scrap.update_layout(
-                height=430,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)"
-            )
-            st.plotly_chart(fig_scrap, use_container_width=True)
-
-        with c2:
-            section_title("判断说明")
-            success_box("✅ 拆船价格指数当前为 735.0，老旧船退出残值相对较好。")
-            success_box("✅ 在环保和能效规则趋严背景下，适度退出老旧船具有合理性。")
-            risk_box("⚠️ 若拆船价格回落，老旧船退出收益可能下降。")
-
-            st.dataframe(
-                price_data[["年份", "拆船价格指数"]],
-                use_container_width=True,
-                hide_index=True
-            )
+        fig_scrap = px.line(price_data, x="年份", y="拆船价格指数", markers=True, title="拆船价格指数预测")
+        st.plotly_chart(fig_scrap, use_container_width=True)
+        success_box("✅ 拆船价格相对较好，支持老旧船退出。")
 
     with tab4:
-        c1, c2 = st.columns([1.5, 1])
-
-        with c1:
-            fig_charter = px.line(
-                charter_price_data,
-                x="年份",
-                y=[
-                    "23000吨级长租日租金",
-                    "35000吨级长租日租金",
-                    "50000吨级长租日租金",
-                    "65000吨级长租日租金"
-                ],
-                markers=True,
-                title="长租船价格预测"
-            )
-            fig_charter.update_layout(
-                height=430,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-                legend_title_text="船型"
-            )
-            st.plotly_chart(fig_charter, use_container_width=True)
-
-        with c2:
-            section_title("判断说明")
-            risk_box("⚠️ 长租船价格整体呈上升趋势，外部运力成本压力需要关注。")
-            success_box("✅ 长租船可以增强运力弹性，避免一次性购置过多固定资产。")
-            risk_box("⚠️ 建议控制长租比例，避免过度依赖外部运力。")
-
-            latest_charter = charter_price_data[charter_price_data["年份"] == 2025][[
-                "23000吨级长租日租金",
-                "35000吨级长租日租金",
-                "50000吨级长租日租金",
-                "65000吨级长租日租金"
-            ]].T.reset_index()
-
-            latest_charter.columns = ["船型", "2025年预测日租金/美元"]
-
-            st.dataframe(
-                latest_charter,
-                use_container_width=True,
-                hide_index=True
-            )
-
-    section_title("价格预测对配置策略的影响")
-
-    st.markdown(
-        """
-        <span class="tag-orange">新造船价格偏高：不宜一次性大规模下单</span>
-        <span class="tag-blue">二手船价格较高但交付快：适合少量补缺</span>
-        <span class="tag-green">拆船价格较好：支持老旧船退出</span>
-        <span class="tag-orange">长租价格上升：需控制外部运力依赖</span>
-        """,
-        unsafe_allow_html=True
-    )
-
-    risk_box(
-        "综合判断：当前价格环境支持“老旧船退出 + 主力船型分阶段新造 + 少量二手船补缺 + 适度长租保持弹性”的组合策略。"
-    )
+        fig_charter = px.line(
+            charter_price_data,
+            x="年份",
+            y=["23000吨级长租日租金", "35000吨级长租日租金", "50000吨级长租日租金", "65000吨级长租日租金"],
+            markers=True,
+            title="长租船价格预测"
+        )
+        st.plotly_chart(fig_charter, use_container_width=True)
+        risk_box("⚠️ 长租船价格整体呈上升趋势，应控制外部运力依赖比例。")
 
 
-# =====================================================
-# 建议配置策略
-# =====================================================
 elif page == "建议配置策略":
     c1, c2, c3, c4 = st.columns(4)
 
@@ -1116,15 +915,9 @@ elif page == "建议配置策略":
     st.dataframe(suggested_plan_data, use_container_width=True, hide_index=True)
 
     c1, c2 = st.columns(2)
-
     with c1:
         section_title("策略效果指标")
         fig = px.bar(strategy_indicator_data, x="指标", y="结果", text="结果")
-        fig.update_layout(
-            height=390,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
-        )
         st.plotly_chart(fig, use_container_width=True)
 
     with c2:
@@ -1138,9 +931,6 @@ elif page == "建议配置策略":
     st.dataframe(ship_list, use_container_width=True, hide_index=True)
 
 
-# =====================================================
-# 相关参数一览
-# =====================================================
 elif page == "相关参数一览":
     c1, c2, c3, c4 = st.columns(4)
 
@@ -1149,101 +939,24 @@ elif page == "相关参数一览":
     with c2:
         metric_card("内部参数", f"{len(internal_params)} 项", "企业经营变量")
     with c3:
-        metric_card(
-            "利好参数",
-            f"{external_params['属性'].eq('利好').sum() + internal_params['属性'].eq('利好').sum()} 项",
-            "正向支撑因素"
-        )
+        metric_card("利好参数", f"{external_params['属性'].eq('利好').sum() + internal_params['属性'].eq('利好').sum()} 项", "正向支撑因素")
     with c4:
-        metric_card(
-            "风险参数",
-            f"{external_params['属性'].eq('风险').sum() + internal_params['属性'].eq('风险').sum()} 项",
-            "需重点关注因素"
-        )
+        metric_card("风险参数", f"{external_params['属性'].eq('风险').sum() + internal_params['属性'].eq('风险').sum()} 项", "需重点关注因素")
 
     section_title("相关参数一览")
-    risk_box("说明：当前页面为原型系统中的参数展示页。外部参数中的市场数值为参考公开市场口径生成的虚拟示例值，内部参数为模拟经营数据，后续可替换为企业数据库、Excel或API接口数据。")
+    risk_box("说明：当前页面为原型系统中的参数展示页。外部参数为公开市场口径生成的虚拟示例值，内部参数为模拟经营数据。")
 
     tab1, tab2 = st.tabs(["外部参数", "内部参数"])
 
     with tab1:
         section_title("外部参数")
-
-        external_categories = ["全部"] + list(external_params["数据类别"].drop_duplicates())
-        selected_external_category = st.selectbox(
-            "筛选外部参数类别",
-            external_categories,
-            key="external_category_filter"
-        )
-
-        if selected_external_category == "全部":
-            external_show = external_params.copy()
-        else:
-            external_show = external_params[external_params["数据类别"] == selected_external_category].copy()
-
-        st.dataframe(style_param_table(external_show), use_container_width=True, hide_index=True)
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-            section_title("外部参数属性分布")
-            external_count = external_params["属性"].value_counts().reset_index()
-            external_count.columns = ["属性", "数量"]
-            fig = px.pie(external_count, values="数量", names="属性", hole=0.45)
-            fig.update_layout(
-                height=360,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)"
-            )
-            st.plotly_chart(fig, use_container_width=True)
-
-        with c2:
-            section_title("外部风险提示")
-            danger_box("❗ 燃油价格、船板价格、融资成本和环保规则是当前外部风险重点。")
-            risk_box("⚠️ 新造船价格和船厂订单偏高时，应谨慎推进大规模新造船计划。")
-            success_box("✅ BDI、铁矿石运输需求和港口吞吐增长对运力配置形成正向支撑。")
+        st.dataframe(style_param_table(external_params), use_container_width=True, hide_index=True)
 
     with tab2:
         section_title("内部参数")
-
-        internal_categories = ["全部"] + list(internal_params["数据类别"].drop_duplicates())
-        selected_internal_category = st.selectbox(
-            "筛选内部参数类别",
-            internal_categories,
-            key="internal_category_filter"
-        )
-
-        if selected_internal_category == "全部":
-            internal_show = internal_params.copy()
-        else:
-            internal_show = internal_params[internal_params["数据类别"] == selected_internal_category].copy()
-
-        st.dataframe(style_param_table(internal_show), use_container_width=True, hide_index=True)
-
-        c1, c2 = st.columns(2)
-
-        with c1:
-            section_title("内部参数属性分布")
-            internal_count = internal_params["属性"].value_counts().reset_index()
-            internal_count.columns = ["属性", "数量"]
-            fig = px.pie(internal_count, values="数量", names="属性", hole=0.45)
-            fig.update_layout(
-                height=360,
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)"
-            )
-            st.plotly_chart(fig, use_container_width=True)
-
-        with c2:
-            section_title("内部管理提示")
-            danger_box("❗ 老旧船舶、运营成本和折旧压力是内部风险重点。")
-            risk_box("⚠️ 外部租价偏高时，应控制长期依赖外部运力的比例。")
-            success_box("✅ 长协货源、核心航线和稳定年度需求支持自有运力配置。")
+        st.dataframe(style_param_table(internal_params), use_container_width=True, hide_index=True)
 
 
-# =====================================================
-# 风险预警
-# =====================================================
 elif page == "风险预警":
     c1, c2, c3, c4 = st.columns(4)
 
@@ -1266,9 +979,6 @@ elif page == "风险预警":
     st.dataframe(risk_data, use_container_width=True, hide_index=True)
 
 
-# =====================================================
-# 决策报告
-# =====================================================
 elif page == "决策报告":
     fields = build_report_fields()
     chains = build_logic_chains(fields)
@@ -1286,9 +996,7 @@ elif page == "决策报告":
         metric_card("逻辑链", f"{len(chains)} 条", "自动匹配")
 
     section_title("报告生成逻辑")
-
     success_box("✅ 本报告由“预设字段 + 参数判断 + 逻辑链模板”自动生成。后续只要参数值变化，报告内容会自动更新。")
-    risk_box("⚠️ 当前仍为原型系统，字段值来源于模拟数据。接入真实数据后，可根据不同市场情景自动生成不同报告。")
 
     with st.expander("查看本次报告填充字段"):
         fields_df = pd.DataFrame({
@@ -1306,7 +1014,6 @@ elif page == "决策报告":
         st.dataframe(chain_df, use_container_width=True, hide_index=True)
 
     section_title("决策报告正文")
-
     st.markdown(report_markdown)
 
     st.download_button(
